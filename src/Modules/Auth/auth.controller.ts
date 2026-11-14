@@ -55,6 +55,7 @@ authController.post(
       httpOnly: true,
       secure: envConfig.app.nodeEnv === "production", // Must be true when sameSite is "none"
       sameSite: envConfig.app.nodeEnv === "production" ? "none" : "lax", // Fixed condition
+      path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -83,6 +84,7 @@ authController.post(
       httpOnly: true,
       secure: envConfig.app.nodeEnv === "production",
       sameSite: envConfig.app.nodeEnv === "production" ? "none" : "lax",
+      path: "/",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -111,6 +113,7 @@ authController.post(
       httpOnly: true,
       secure: envConfig.app.nodeEnv === "production",
       sameSite: envConfig.app.nodeEnv === "production" ? "none" : "lax",
+      path: "/",
     });
 
     return {
