@@ -46,7 +46,9 @@ authController.post("/login", (0, validation_middleware_1.default)(auth_validato
     res.cookie("token", tokens.accessToken, {
         httpOnly: true,
         secure: config_1.envConfig.app.nodeEnv === "production",
-        sameSite: "lax",
+        // The deployed Vercel and Render hosts are cross-site; cross-site
+        // credentialed requests require SameSite=None and Secure.
+        sameSite: config_1.envConfig.app.nodeEnv === "production" ? "none" : "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     return {
@@ -66,7 +68,7 @@ authController.post("/google", (0, Middlewares_1.responseFormatter)((req, res) =
     res.cookie("token", tokens.accessToken, {
         httpOnly: true,
         secure: config_1.envConfig.app.nodeEnv === "production",
-        sameSite: "lax",
+        sameSite: config_1.envConfig.app.nodeEnv === "production" ? "none" : "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     return {
@@ -87,7 +89,7 @@ authController.post("/logout", auth_middleware_1.authenticate, (0, Middlewares_1
     res.clearCookie("token", {
         httpOnly: true,
         secure: config_1.envConfig.app.nodeEnv === "production",
-        sameSite: "lax",
+        sameSite: config_1.envConfig.app.nodeEnv === "production" ? "none" : "lax",
     });
     return {
         message: "Logged out successfully",

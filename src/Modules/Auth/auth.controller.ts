@@ -54,7 +54,9 @@ authController.post(
     res.cookie("token", tokens.accessToken, {
       httpOnly: true,
       secure: envConfig.app.nodeEnv === "production",
-      sameSite: "lax",
+      // The deployed Vercel and Render hosts are cross-site; cross-site
+      // credentialed requests require SameSite=None and Secure.
+      sameSite: envConfig.app.nodeEnv === "production" ? "none" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -82,7 +84,7 @@ authController.post(
     res.cookie("token", tokens.accessToken, {
       httpOnly: true,
       secure: envConfig.app.nodeEnv === "production",
-      sameSite: "lax",
+      sameSite: envConfig.app.nodeEnv === "production" ? "none" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -110,7 +112,7 @@ authController.post(
     res.clearCookie("token", {
       httpOnly: true,
       secure: envConfig.app.nodeEnv === "production",
-      sameSite: "lax",
+      sameSite: envConfig.app.nodeEnv === "production" ? "none" : "lax",
     });
 
     return {
