@@ -51,6 +51,7 @@ const imageUploadOptions = {
 
 // 3. Export specific middlewares for your controllers to use
 export const uploadProfile = multer({ storage: createCloudinaryStorage("social-app-profiles"), ...imageUploadOptions });
+export const uploadCover = multer({ storage: createCloudinaryStorage("social-app-covers"), ...imageUploadOptions });
 export const uploadPost = multer({ storage: createCloudinaryStorage("social-app-posts"), ...imageUploadOptions });
 
 const chatAttachmentTypes: Record<string, string> = {

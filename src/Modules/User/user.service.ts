@@ -30,7 +30,7 @@ class UserService {
             throw new BadRequestException("Invalid user ID");
         }
         const user = await UserModel.findById(userId)
-            .select("firstName lastName profilePicture status coverPictures age gender workExperience createdAt");
+            .select("firstName lastName profilePicture status customStatusText customStatusEmoji coverPictures age gender workExperience createdAt");
 
         if (!user) {
             throw new NotFoundException("User not found");

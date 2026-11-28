@@ -10,22 +10,26 @@ import UserModel from "../../DB/Models/user.model";
 import { setSocketServer } from "../../Common/Services/socket.service";
 
 interface AuthenticatedSocket extends Socket {
-  data: { userId?: string };
+  data: { userId?: string; availability?: "active" | "away" };
 }
 
 type SocketAck = (result: { success: boolean; message?: string; data?: unknown }) => void;
 
 let chatIO: Server | undefined;
 const presenceSockets = new Map<string, Set<string>>();
+const availabilityByUser = new Map<string, "active" | "away">();
 
 const conversationRoom = (id: string) => `conversation:${id}`;
 const userRoom = (id: string) => `user:${id}`;
 
-const publishPresenceToFriends = async (userId: string, isOnline: boolean) => {
+const publishPresenceToFriends = async (userId: string) => {
   if (!chatIO) return;
   const user = await UserModel.findById(userId).select("friends").lean() as unknown as { friends?: Array<{ toString(): string }> } | null;
+  const status: "active" | "away" | "offline" = (presenceSockets.get(userId)?.size ?? 0) > 0
+    ? availabilityByUser.get(userId) ?? "active"
+    : "offline";
   for (const friendId of user?.friends ?? []) {
-    chatIO.to(userRoom(friendId.toString())).emit("presence:update", { userId, isOnline });
+    chatIO.to(userRoom(friendId.toString())).emit("presence:update", { userId, status });
   }
 };
 
@@ -66,7 +70,10 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
       if (!token) throw new Error("Authentication required");
 
       const decoded = await TokenService.decodeToken({ token, tokenType: "ACCESS" });
-      (socket as AuthenticatedSocket).data.userId = decoded.user._id.toString();
+      const authenticatedSocket = socket as AuthenticatedSocket;
+      authenticatedSocket.data.userId = decoded.user._id.toString();
+      const profile = await UserModel.findById(decoded.user._id).select("status");
+      authenticatedSocket.data.availability = profile?.status === "away" ? "away" : "active";
     })()
       .then(() => next())
       .catch(() => next(new Error("Unauthorized")));
@@ -82,9 +89,11 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
     void socket.join(userRoom(userId));
     const activeSockets = presenceSockets.get(userId) ?? new Set<string>();
     const wasOnline = activeSockets.size > 0;
+    const availability = availabilityByUser.get(userId) ?? socket.data.availability ?? "active";
     activeSockets.add(socket.id);
     presenceSockets.set(userId, activeSockets);
-    if (!wasOnline) void publishPresenceToFriends(userId, true);
+    availabilityByUser.set(userId, availability);
+    if (!wasOnline) void publishPresenceToFriends(userId);
     let sendWindowStartedAt = Date.now();
     let sentMessagesInWindow = 0;
 
@@ -105,9 +114,39 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
         const viewer = await UserModel.findById(userId).select("friends").lean() as unknown as { friends?: Array<{ toString(): string }> } | null;
         const friendIds = new Set((viewer?.friends ?? []).map((id) => id.toString()));
         const allowedIds = requestedIds.filter((id) => id === userId || friendIds.has(id));
-        const onlineUserIds = allowedIds.filter((id) => (presenceSockets.get(id)?.size ?? 0) > 0);
-        socket.emit("presence:snapshot", { userIds: allowedIds, onlineUserIds });
+        const statuses: Record<string, "active" | "away" | "offline"> = {};
+        for (const id of allowedIds) {
+          statuses[id] = (presenceSockets.get(id)?.size ?? 0) > 0
+            ? availabilityByUser.get(id) ?? "active"
+            : "offline";
+        }
+        const profiles = await UserModel.find({ _id: { $in: allowedIds } })
+          .select("_id customStatusText customStatusEmoji")
+          .lean() as unknown as Array<{ _id: { toString(): string }; customStatusText?: string; customStatusEmoji?: string }>;
+        const customStatuses: Record<string, { text: string; emoji: string }> = {};
+        for (const profile of profiles) {
+          customStatuses[profile._id.toString()] = {
+            text: profile.customStatusText ?? "",
+            emoji: profile.customStatusEmoji ?? "",
+          };
+        }
+        socket.emit("presence:snapshot", { userIds: allowedIds, statuses, customStatuses });
       })().catch((error: unknown) => console.error("Presence subscription failed:", error));
+    });
+
+    socket.on("presence:set-availability", (payload: { status?: unknown }, ack?: SocketAck) => {
+      void (async () => {
+        if (payload?.status !== "active" && payload?.status !== "away") {
+          throw new Error("Availability must be active or away");
+        }
+        const status = payload.status;
+        availabilityByUser.set(userId, status);
+        await UserModel.updateOne({ _id: userId }, { $set: { status } });
+        const update = { userId, status };
+        io.to(userRoom(userId)).emit("presence:update", update);
+        await publishPresenceToFriends(userId);
+        ack?.({ success: true, data: update });
+      })().catch((error: unknown) => acknowledgeSocketError(ack, error));
     });
 
     socket.on("chat:delivered", (payload: { messageId?: unknown }, ack?: SocketAck) => {
@@ -171,7 +210,8 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
       sockets?.delete(socket.id);
       if (sockets?.size === 0) {
         presenceSockets.delete(userId);
-        void publishPresenceToFriends(userId, false);
+        availabilityByUser.delete(userId);
+        void publishPresenceToFriends(userId);
       }
     });
   });

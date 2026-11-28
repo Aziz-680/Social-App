@@ -48,7 +48,7 @@ class UserService {
                 throw new Utils_1.BadRequestException("Invalid user ID");
             }
             const user = yield user_model_1.default.findById(userId)
-                .select("firstName lastName profilePicture status coverPictures age gender workExperience createdAt");
+                .select("firstName lastName profilePicture status customStatusText customStatusEmoji coverPictures age gender workExperience createdAt");
             if (!user) {
                 throw new Utils_1.NotFoundException("User not found");
             }

@@ -61,6 +61,8 @@ const userSchema = new mongoose_1.Schema({
     role: { type: String, enum: Object.values(enums_1.USER_ROLES), default: enums_1.USER_ROLES.USER },
     gender: { type: String, enum: Object.values(enums_1.GENDER), required: false },
     status: { type: String, enum: Object.values(enums_1.STATUS), default: enums_1.STATUS.ACTIVE },
+    customStatusText: { type: String, trim: true, maxlength: 80, default: "" },
+    customStatusEmoji: { type: String, maxlength: 16, default: "" },
     provider: { type: String, enum: Object.values(enums_1.PROVIDERS), default: enums_1.PROVIDERS.SYSTEM },
     // Media & Booleans
     profilePicture: { type: String, required: false },

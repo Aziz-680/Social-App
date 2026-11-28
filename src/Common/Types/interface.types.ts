@@ -25,6 +25,8 @@ export interface IUser extends Document {
     role: USER_ROLES;
     gender: GENDER;
     status: STATUS;
+    customStatusText?: string;
+    customStatusEmoji?: string;
     profilePicture?: string;
     coverPictures?: string[];
     isEmailVerified?: boolean;

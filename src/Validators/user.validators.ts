@@ -10,6 +10,8 @@ export const UpdateUserSchema = {
         gender: z.nativeEnum(GENDER as any).optional(),
         profilePicture: z.string().url("Profile picture must be a valid URL").optional(),
         coverPictures: z.array(z.string().url()).optional(),
+        customStatusText: z.string().trim().max(80, "Custom status must be 80 characters or fewer").optional(),
+        customStatusEmoji: z.string().max(16, "Status emoji is too long").optional(),
         status: z.nativeEnum(STATUS as any, {
             message: "Invalid status value provided"
         }).optional(),

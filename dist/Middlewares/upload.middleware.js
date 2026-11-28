@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.uploadChatAttachment = exports.uploadPost = exports.uploadProfile = void 0;
+exports.uploadChatAttachment = exports.uploadPost = exports.uploadCover = exports.uploadProfile = void 0;
 const cloudinary_1 = require("cloudinary");
 const multer_1 = __importDefault(require("multer"));
 const config_1 = require("../config");
@@ -50,6 +50,7 @@ const imageUploadOptions = {
 };
 // 3. Export specific middlewares for your controllers to use
 exports.uploadProfile = (0, multer_1.default)(Object.assign({ storage: createCloudinaryStorage("social-app-profiles") }, imageUploadOptions));
+exports.uploadCover = (0, multer_1.default)(Object.assign({ storage: createCloudinaryStorage("social-app-covers") }, imageUploadOptions));
 exports.uploadPost = (0, multer_1.default)(Object.assign({ storage: createCloudinaryStorage("social-app-posts") }, imageUploadOptions));
 const chatAttachmentTypes = {
     "image/jpeg": "jpg",

@@ -2,9 +2,11 @@ import { Router, Request, Response, NextFunction } from "express";
 import userService from "./user.service";
 import { responseFormatter } from "../../Middlewares";
 import { authenticate, ISecureRequest } from "../../Middlewares/auth.middleware"; 
-import { uploadProfile } from "../../Middlewares/upload.middleware";
+import { uploadProfile, uploadCover } from "../../Middlewares/upload.middleware";
 import validation from "../../Middlewares/validation.middleware";
 import { SearchUsersSchema, UpdateUserSchema } from "../../Validators/user.validators";
+import { BadRequestException, NotFoundException } from "../../Common/Utils/Errors/exceptions";
+import { publishEventToFriends, publishUserEvent } from "../../Common/Services/socket.service";
 
 import UserModel from '../../DB/Models/user.model'; 
 
@@ -96,6 +98,38 @@ userController.post(
     })
 );
 
+userController.post(
+    '/upload-cover',
+    authenticate,
+    uploadCover.single('coverPicture'),
+    responseFormatter(async (req: ISecureRequest) => {
+        if (!req.file) throw new BadRequestException("No cover image provided");
+        const user = await UserModel.findById(req.user._id).select("-password");
+        if (!user) throw new NotFoundException("User not found");
+        const uploadedCoverUrl = req.file.path;
+        const existingCovers = (user.coverPictures ?? []) as string[];
+        user.coverPictures = [uploadedCoverUrl, ...existingCovers.filter((cover: string) => cover !== uploadedCoverUrl)].slice(0, 8);
+        await user.save();
+        return { message: "Cover photo added", data: user, meta: { statusCode: 200 } };
+    })
+);
+
+userController.delete(
+    '/cover',
+    authenticate,
+    responseFormatter(async (req: ISecureRequest) => {
+        const coverPicture = req.body?.coverPicture;
+        if (typeof coverPicture !== "string") throw new BadRequestException("coverPicture is required");
+        const user = await UserModel.findById(req.user._id).select("-password");
+        if (!user) throw new NotFoundException("User not found");
+        const existingCovers = (user.coverPictures ?? []) as string[];
+        if (!existingCovers.includes(coverPicture)) throw new NotFoundException("Cover photo not found");
+        user.coverPictures = existingCovers.filter((cover: string) => cover !== coverPicture);
+        await user.save();
+        return { message: "Cover photo removed", data: user, meta: { statusCode: 200 } };
+    })
+);
+
 // PUT: Update logged-in user's profile
 userController.put(
     '/profile', 
@@ -103,6 +137,16 @@ userController.put(
     validation(UpdateUserSchema),
     responseFormatter(async (req: ISecureRequest, res: Response, _next: NextFunction) => {
         const result = await userService.updateUserProfile(req.user._id.toString(), req.body);
+        if (req.body?.customStatusText !== undefined || req.body?.customStatusEmoji !== undefined) {
+            const userId = req.user._id.toString();
+            const customStatus = {
+                customStatusText: result.customStatusText ?? "",
+                customStatusEmoji: result.customStatusEmoji ?? "",
+            };
+            publishUserEvent(userId, "presence:update", { userId, ...customStatus });
+            void publishEventToFriends(userId, "presence:update", customStatus)
+                .catch((error: unknown) => console.error("Could not broadcast custom status:", error));
+        }
         return { 
             message: "User profile updated successfully", 
             data: result, 

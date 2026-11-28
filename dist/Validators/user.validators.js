@@ -12,6 +12,8 @@ exports.UpdateUserSchema = {
         gender: zod_1.z.nativeEnum(enums_1.GENDER).optional(),
         profilePicture: zod_1.z.string().url("Profile picture must be a valid URL").optional(),
         coverPictures: zod_1.z.array(zod_1.z.string().url()).optional(),
+        customStatusText: zod_1.z.string().trim().max(80, "Custom status must be 80 characters or fewer").optional(),
+        customStatusEmoji: zod_1.z.string().max(16, "Status emoji is too long").optional(),
         status: zod_1.z.nativeEnum(enums_1.STATUS, {
             message: "Invalid status value provided"
         }).optional(),

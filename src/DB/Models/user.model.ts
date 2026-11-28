@@ -33,6 +33,8 @@ const userSchema = new Schema<IUser>({
     role: { type: String, enum: Object.values(USER_ROLES), default: USER_ROLES.USER },
     gender: { type: String, enum: Object.values(GENDER), required: false },
     status: { type: String, enum: Object.values(STATUS), default: STATUS.ACTIVE },
+    customStatusText: { type: String, trim: true, maxlength: 80, default: "" },
+    customStatusEmoji: { type: String, maxlength: 16, default: "" },
     provider: { type: String, enum: Object.values(PROVIDERS), default: PROVIDERS.SYSTEM },
     
     // Media & Booleans
