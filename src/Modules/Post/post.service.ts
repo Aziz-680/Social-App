@@ -67,7 +67,9 @@ class PostService {
         .limit(limit)
         .populate("userId", "firstName lastName profilePicture status")
         .populate("likes", "firstName lastName profilePicture status")
+        .populate("reactions.userId", "firstName lastName profilePicture status")
         .populate("comments.userId", "firstName lastName profilePicture status")
+        .populate("comments.reactions.userId", "firstName lastName profilePicture status")
         .populate({
           path: "originalPostId",
           populate: { path: "userId", select: "firstName lastName profilePicture status" }
@@ -92,7 +94,9 @@ class PostService {
     await this.assertCanViewPost(post, viewerId);
     await post.populate("userId", "firstName lastName profilePicture status");
     await post.populate("likes", "firstName lastName profilePicture status");
+    await post.populate("reactions.userId", "firstName lastName profilePicture status");
     await post.populate("comments.userId", "firstName lastName profilePicture status");
+    await post.populate("comments.reactions.userId", "firstName lastName profilePicture status");
     await post.populate({
       path: "originalPostId",
       populate: { path: "userId", select: "firstName lastName profilePicture status" }
@@ -143,7 +147,9 @@ class PostService {
         .limit(limit)
         .populate("userId", "firstName lastName profilePicture status")
         .populate("likes", "firstName lastName profilePicture status")
+        .populate("reactions.userId", "firstName lastName profilePicture status")
         .populate("comments.userId", "firstName lastName profilePicture status")
+        .populate("comments.reactions.userId", "firstName lastName profilePicture status")
         .populate({
           path: "originalPostId",
           populate: { path: "userId", select: "firstName lastName profilePicture status" }
@@ -251,7 +257,9 @@ class PostService {
     }
     return PostModel.findById(postId)
       .populate("userId", "firstName lastName profilePicture status")
-      .populate("comments.userId", "firstName lastName profilePicture status");
+      .populate("reactions.userId", "firstName lastName profilePicture status")
+      .populate("comments.userId", "firstName lastName profilePicture status")
+      .populate("comments.reactions.userId", "firstName lastName profilePicture status");
   };
 
   repost = async (postId: string, userId: string) => {
@@ -294,7 +302,9 @@ class PostService {
 
     return PostModel.findById(postId)
       .populate("userId", "firstName lastName profilePicture status")
-      .populate("comments.userId", "firstName lastName profilePicture status");
+      .populate("reactions.userId", "firstName lastName profilePicture status")
+      .populate("comments.userId", "firstName lastName profilePicture status")
+      .populate("comments.reactions.userId", "firstName lastName profilePicture status");
   };
 
   updateComment = async (postId: string, commentId: string, userId: string, content: string) => {
@@ -315,7 +325,9 @@ class PostService {
 
     return PostModel.findById(postId)
       .populate("userId", "firstName lastName profilePicture status")
-      .populate("comments.userId", "firstName lastName profilePicture status");
+      .populate("reactions.userId", "firstName lastName profilePicture status")
+      .populate("comments.userId", "firstName lastName profilePicture status")
+      .populate("comments.reactions.userId", "firstName lastName profilePicture status");
   };
 
   deleteComment = async (postId: string, commentId: string, userId: string) => {
@@ -339,7 +351,9 @@ class PostService {
 
     return PostModel.findById(postId)
       .populate("userId", "firstName lastName profilePicture status")
-      .populate("comments.userId", "firstName lastName profilePicture status");
+      .populate("reactions.userId", "firstName lastName profilePicture status")
+      .populate("comments.userId", "firstName lastName profilePicture status")
+      .populate("comments.reactions.userId", "firstName lastName profilePicture status");
   };
 
   reactToComment = async (postId: string, commentId: string, userId: string, reactionType: string) => {
@@ -370,7 +384,9 @@ class PostService {
 
     return PostModel.findById(postId)
       .populate("userId", "firstName lastName profilePicture status")
-      .populate("comments.userId", "firstName lastName profilePicture status");
+      .populate("reactions.userId", "firstName lastName profilePicture status")
+      .populate("comments.userId", "firstName lastName profilePicture status")
+      .populate("comments.reactions.userId", "firstName lastName profilePicture status");
   };
 }
 

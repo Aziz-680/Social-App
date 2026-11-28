@@ -6,6 +6,8 @@ import type { IMessage } from "../../DB/Models/message.model";
 import chatService from "./chat.service";
 import { envConfig } from "../../config";
 import { TooManyRequestsException } from "../../Common/Utils/Errors/exceptions";
+import UserModel from "../../DB/Models/user.model";
+import { setSocketServer } from "../../Common/Services/socket.service";
 
 interface AuthenticatedSocket extends Socket {
   data: { userId?: string };
@@ -14,9 +16,18 @@ interface AuthenticatedSocket extends Socket {
 type SocketAck = (result: { success: boolean; message?: string; data?: unknown }) => void;
 
 let chatIO: Server | undefined;
+const presenceSockets = new Map<string, Set<string>>();
 
 const conversationRoom = (id: string) => `conversation:${id}`;
 const userRoom = (id: string) => `user:${id}`;
+
+const publishPresenceToFriends = async (userId: string, isOnline: boolean) => {
+  if (!chatIO) return;
+  const user = await UserModel.findById(userId).select("friends").lean() as unknown as { friends?: Array<{ toString(): string }> } | null;
+  for (const friendId of user?.friends ?? []) {
+    chatIO.to(userRoom(friendId.toString())).emit("presence:update", { userId, isOnline });
+  }
+};
 
 const acknowledgeSocketError = (ack: SocketAck | undefined, error: unknown) => {
   const statusCode = Number((error as { statusCode?: number })?.statusCode);
@@ -44,6 +55,7 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
     cors: { origin: envConfig.app.corsOrigins, credentials: true },
   });
   chatIO = io;
+  setSocketServer(io);
 
   io.use((socket, next) => {
     void (async () => {
@@ -68,6 +80,11 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
       return;
     }
     void socket.join(userRoom(userId));
+    const activeSockets = presenceSockets.get(userId) ?? new Set<string>();
+    const wasOnline = activeSockets.size > 0;
+    activeSockets.add(socket.id);
+    presenceSockets.set(userId, activeSockets);
+    if (!wasOnline) void publishPresenceToFriends(userId, true);
     let sendWindowStartedAt = Date.now();
     let sentMessagesInWindow = 0;
 
@@ -77,6 +94,28 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
         await chatService.assertParticipant(userId, payload.conversationId);
         await socket.join(conversationRoom(payload.conversationId));
         ack?.({ success: true, data: { conversationId: payload.conversationId } });
+      })().catch((error: unknown) => acknowledgeSocketError(ack, error));
+    });
+
+    socket.on("presence:subscribe", (payload: { userIds?: unknown }) => {
+      void (async () => {
+        const requestedIds = Array.isArray(payload?.userIds)
+          ? [...new Set(payload.userIds.filter((id): id is string => typeof id === "string" && id.length <= 100))]
+          : [];
+        const viewer = await UserModel.findById(userId).select("friends").lean() as unknown as { friends?: Array<{ toString(): string }> } | null;
+        const friendIds = new Set((viewer?.friends ?? []).map((id) => id.toString()));
+        const allowedIds = requestedIds.filter((id) => id === userId || friendIds.has(id));
+        const onlineUserIds = allowedIds.filter((id) => (presenceSockets.get(id)?.size ?? 0) > 0);
+        socket.emit("presence:snapshot", { userIds: allowedIds, onlineUserIds });
+      })().catch((error: unknown) => console.error("Presence subscription failed:", error));
+    });
+
+    socket.on("chat:delivered", (payload: { messageId?: unknown }, ack?: SocketAck) => {
+      void (async () => {
+        if (typeof payload?.messageId !== "string") throw new Error("messageId is required");
+        const receipt = await chatService.markMessageDelivered(userId, payload.messageId);
+        io.to(userRoom(receipt.senderId)).emit("chat:delivered", receipt);
+        ack?.({ success: true, data: receipt });
       })().catch((error: unknown) => acknowledgeSocketError(ack, error));
     });
 
@@ -125,6 +164,15 @@ export const initializeChatSocket = (httpServer: HttpServer) => {
         io.to(conversationRoom(payload.conversationId)).emit("chat:read", receipt);
         ack?.({ success: true, data: receipt });
       })().catch((error: unknown) => acknowledgeSocketError(ack, error));
+    });
+
+    socket.on("disconnect", () => {
+      const sockets = presenceSockets.get(userId);
+      sockets?.delete(socket.id);
+      if (sockets?.size === 0) {
+        presenceSockets.delete(userId);
+        void publishPresenceToFriends(userId, false);
+      }
     });
   });
 

@@ -10,6 +10,8 @@ export interface IMessage extends Document {
     mimeType: string;
     size: number;
   }>;
+  clientMessageId?: string | null;
+  deliveredAt: Date | null;
   readAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -30,6 +32,8 @@ const messageSchema = new Schema<IMessage>(
       default: [],
       validate: { validator: (attachments: unknown[]) => attachments.length <= 1, message: "A message can contain one attachment" },
     },
+    clientMessageId: { type: String, maxlength: 100, default: null },
+    deliveredAt: { type: Date, default: null },
     readAt: { type: Date, default: null },
   },
   { timestamps: true },
@@ -37,6 +41,7 @@ const messageSchema = new Schema<IMessage>(
 
 messageSchema.index({ conversationId: 1, createdAt: -1 });
 messageSchema.index({ conversationId: 1, senderId: 1, readAt: 1 });
+messageSchema.index({ conversationId: 1, clientMessageId: 1 }, { sparse: true });
 
 const MessageModel = mongoose.models.Message || mongoose.model<IMessage>("Message", messageSchema);
 

@@ -118,6 +118,7 @@ class ChatService {
     conversationId: string,
     text: string,
     attachment?: { url: string; name: string; mimeType: string; size: number },
+    clientMessageId?: string,
   ) => {
     const normalizedText = text.trim();
     if (!normalizedText && !attachment) throw new BadRequestException("Write a message or attach a file");
@@ -131,6 +132,8 @@ class ChatService {
       senderId: userId,
       text: normalizedText,
       attachments: attachment ? [attachment] : [],
+      clientMessageId: clientMessageId || null,
+      deliveredAt: null,
     });
     await ConversationModel.updateOne(
       { _id: conversation._id },
@@ -151,6 +154,26 @@ class ChatService {
     }
     await message.populate("senderId", "firstName lastName profilePicture status");
     return message;
+  };
+
+  markMessageDelivered = async (userId: string, messageId: string) => {
+    this.validateObjectId(messageId, "message ID");
+    const message = await MessageModel.findById(messageId);
+    if (!message) throw new NotFoundException("Message not found");
+    await this.getParticipantConversation(message.conversationId.toString(), userId);
+    const senderId = message.senderId.toString();
+    if (senderId === userId) throw new BadRequestException("You cannot acknowledge your own message");
+    if (!message.deliveredAt) {
+      message.deliveredAt = new Date();
+      await message.save();
+    }
+    return {
+      messageId: message._id.toString(),
+      conversationId: message.conversationId.toString(),
+      userId,
+      senderId,
+      deliveredAt: message.deliveredAt,
+    };
   };
 
   markConversationRead = async (userId: string, conversationId: string) => {

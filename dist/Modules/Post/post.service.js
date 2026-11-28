@@ -68,7 +68,9 @@ class PostService {
                     .limit(limit)
                     .populate("userId", "firstName lastName profilePicture status")
                     .populate("likes", "firstName lastName profilePicture status")
+                    .populate("reactions.userId", "firstName lastName profilePicture status")
                     .populate("comments.userId", "firstName lastName profilePicture status")
+                    .populate("comments.reactions.userId", "firstName lastName profilePicture status")
                     .populate({
                     path: "originalPostId",
                     populate: { path: "userId", select: "firstName lastName profilePicture status" }
@@ -92,7 +94,9 @@ class PostService {
             yield this.assertCanViewPost(post, viewerId);
             yield post.populate("userId", "firstName lastName profilePicture status");
             yield post.populate("likes", "firstName lastName profilePicture status");
+            yield post.populate("reactions.userId", "firstName lastName profilePicture status");
             yield post.populate("comments.userId", "firstName lastName profilePicture status");
+            yield post.populate("comments.reactions.userId", "firstName lastName profilePicture status");
             yield post.populate({
                 path: "originalPostId",
                 populate: { path: "userId", select: "firstName lastName profilePicture status" }
@@ -136,7 +140,9 @@ class PostService {
                     .limit(limit)
                     .populate("userId", "firstName lastName profilePicture status")
                     .populate("likes", "firstName lastName profilePicture status")
+                    .populate("reactions.userId", "firstName lastName profilePicture status")
                     .populate("comments.userId", "firstName lastName profilePicture status")
+                    .populate("comments.reactions.userId", "firstName lastName profilePicture status")
                     .populate({
                     path: "originalPostId",
                     populate: { path: "userId", select: "firstName lastName profilePicture status" }
@@ -225,7 +231,9 @@ class PostService {
             }
             return post_model_1.default.findById(postId)
                 .populate("userId", "firstName lastName profilePicture status")
-                .populate("comments.userId", "firstName lastName profilePicture status");
+                .populate("reactions.userId", "firstName lastName profilePicture status")
+                .populate("comments.userId", "firstName lastName profilePicture status")
+                .populate("comments.reactions.userId", "firstName lastName profilePicture status");
         });
         this.repost = (postId, userId) => __awaiter(this, void 0, void 0, function* () {
             const originalPost = yield post_model_1.default.findById(postId);
@@ -263,7 +271,9 @@ class PostService {
             });
             return post_model_1.default.findById(postId)
                 .populate("userId", "firstName lastName profilePicture status")
-                .populate("comments.userId", "firstName lastName profilePicture status");
+                .populate("reactions.userId", "firstName lastName profilePicture status")
+                .populate("comments.userId", "firstName lastName profilePicture status")
+                .populate("comments.reactions.userId", "firstName lastName profilePicture status");
         });
         this.updateComment = (postId, commentId, userId, content) => __awaiter(this, void 0, void 0, function* () {
             const post = yield post_model_1.default.findById(postId);
@@ -281,7 +291,9 @@ class PostService {
             yield post.save();
             return post_model_1.default.findById(postId)
                 .populate("userId", "firstName lastName profilePicture status")
-                .populate("comments.userId", "firstName lastName profilePicture status");
+                .populate("reactions.userId", "firstName lastName profilePicture status")
+                .populate("comments.userId", "firstName lastName profilePicture status")
+                .populate("comments.reactions.userId", "firstName lastName profilePicture status");
         });
         this.deleteComment = (postId, commentId, userId) => __awaiter(this, void 0, void 0, function* () {
             const post = yield post_model_1.default.findById(postId);
@@ -301,7 +313,9 @@ class PostService {
             yield post.save();
             return post_model_1.default.findById(postId)
                 .populate("userId", "firstName lastName profilePicture status")
-                .populate("comments.userId", "firstName lastName profilePicture status");
+                .populate("reactions.userId", "firstName lastName profilePicture status")
+                .populate("comments.userId", "firstName lastName profilePicture status")
+                .populate("comments.reactions.userId", "firstName lastName profilePicture status");
         });
         this.reactToComment = (postId, commentId, userId, reactionType) => __awaiter(this, void 0, void 0, function* () {
             const post = yield post_model_1.default.findById(postId);
@@ -328,7 +342,9 @@ class PostService {
             yield post.save();
             return post_model_1.default.findById(postId)
                 .populate("userId", "firstName lastName profilePicture status")
-                .populate("comments.userId", "firstName lastName profilePicture status");
+                .populate("reactions.userId", "firstName lastName profilePicture status")
+                .populate("comments.userId", "firstName lastName profilePicture status")
+                .populate("comments.reactions.userId", "firstName lastName profilePicture status");
         });
     }
 }

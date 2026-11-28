@@ -32,7 +32,9 @@ class PostRepository extends base_repo_1.default {
                     .skip(skip)
                     .limit(limit)
                     .populate("userId", "firstName lastName profilePicture status")
+                    .populate("reactions.userId", "firstName lastName profilePicture status")
                     .populate("comments.userId", "firstName lastName profilePicture status")
+                    .populate("comments.reactions.userId", "firstName lastName profilePicture status")
                     .exec(),
                 post_model_1.default.countDocuments().exec(),
             ]);
@@ -46,7 +48,9 @@ class PostRepository extends base_repo_1.default {
                     .skip(skip)
                     .limit(limit)
                     .populate("userId", "firstName lastName profilePicture status")
+                    .populate("reactions.userId", "firstName lastName profilePicture status")
                     .populate("comments.userId", "firstName lastName profilePicture status")
+                    .populate("comments.reactions.userId", "firstName lastName profilePicture status")
                     .exec(),
                 post_model_1.default.countDocuments({ userId }).exec(),
             ]);
@@ -66,6 +70,7 @@ class PostRepository extends base_repo_1.default {
                 : { $addToSet: { likes: userId } };
             return yield post_model_1.default.findByIdAndUpdate(postId, updateQuery, { new: true })
                 .populate("userId", "firstName lastName profilePicture status")
+                .populate("reactions.userId", "firstName lastName profilePicture status")
                 .exec();
         });
     }

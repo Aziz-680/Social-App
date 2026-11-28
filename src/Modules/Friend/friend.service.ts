@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import UserModel from "../../DB/Models/user.model";
 import { BadRequestException, NotFoundException } from "../../Common/Utils/Errors/exceptions";
+import notificationService from "../Notification/notification.service";
 
 const isSameId = (left: Types.ObjectId | string, right: Types.ObjectId | string) =>
   left.toString() === right.toString();
@@ -39,6 +40,7 @@ class FriendService {
     recipient.friendRequests.addToSet(sender._id);
     sender.sentRequests.addToSet(recipient._id);
     await Promise.all([recipient.save(), sender.save()]);
+    await notificationService.createFriendRequestActivity(recipient._id, sender._id);
 
     return { message: "Friend request sent successfully" };
   };

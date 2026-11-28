@@ -24,7 +24,9 @@ class PostRepository extends BaseRepository<IPost> {
         .skip(skip)
         .limit(limit)
         .populate("userId", "firstName lastName profilePicture status")
+        .populate("reactions.userId", "firstName lastName profilePicture status")
         .populate("comments.userId", "firstName lastName profilePicture status")
+        .populate("comments.reactions.userId", "firstName lastName profilePicture status")
         .exec(),
       PostModel.countDocuments().exec(),
     ]);
@@ -40,7 +42,9 @@ class PostRepository extends BaseRepository<IPost> {
         .skip(skip)
         .limit(limit)
         .populate("userId", "firstName lastName profilePicture status")
+        .populate("reactions.userId", "firstName lastName profilePicture status")
         .populate("comments.userId", "firstName lastName profilePicture status")
+        .populate("comments.reactions.userId", "firstName lastName profilePicture status")
         .exec(),
       PostModel.countDocuments({ userId }).exec(),
     ]);
@@ -63,6 +67,7 @@ class PostRepository extends BaseRepository<IPost> {
 
     return await PostModel.findByIdAndUpdate(postId, updateQuery, { new: true })
       .populate("userId", "firstName lastName profilePicture status")
+      .populate("reactions.userId", "firstName lastName profilePicture status")
       .exec();
   }
 }

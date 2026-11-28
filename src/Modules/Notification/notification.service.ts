@@ -1,8 +1,20 @@
 import { Types } from "mongoose";
 import NotificationModel from "../../DB/Models/notification.model";
 import { BadRequestException, NotFoundException } from "../../Common/Utils/Errors/exceptions";
+import { publishUserEvent } from "../../Common/Services/socket.service";
 
 class NotificationService {
+  createFriendRequestActivity = async (
+    recipientId: string | Types.ObjectId,
+    actorId: string | Types.ObjectId,
+  ) => {
+    if (recipientId.toString() === actorId.toString()) return null;
+    const notification = await NotificationModel.create({ recipientId, actorId, type: "friend_request" });
+    await notification.populate("actorId", "firstName lastName profilePicture status");
+    publishUserEvent(recipientId.toString(), "notification:new", notification);
+    return notification;
+  };
+
   createPostActivity = async (
     recipientId: string | Types.ObjectId,
     actorId: string | Types.ObjectId,
@@ -12,13 +24,16 @@ class NotificationService {
   ) => {
     if (recipientId.toString() === actorId.toString()) return null;
 
-    return NotificationModel.create({
+    const notification = await NotificationModel.create({
       recipientId,
       actorId,
       postId,
       type,
       ...details,
     });
+    await notification.populate("actorId", "firstName lastName profilePicture status");
+    publishUserEvent(recipientId.toString(), "notification:new", notification);
+    return notification;
   };
 
   createMessageActivity = async (
@@ -28,13 +43,16 @@ class NotificationService {
     messagePreview: string,
   ) => {
     if (recipientId.toString() === actorId.toString()) return null;
-    return NotificationModel.create({
+    const notification = await NotificationModel.create({
       recipientId,
       actorId,
       conversationId,
       type: "message",
       messagePreview: messagePreview.slice(0, 120),
     });
+    await notification.populate("actorId", "firstName lastName profilePicture status");
+    publishUserEvent(recipientId.toString(), "notification:new", notification);
+    return notification;
   };
 
   getNotifications = async (userId: string, page: number, limit: number) => {

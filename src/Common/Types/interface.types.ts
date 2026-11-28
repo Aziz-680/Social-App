@@ -84,7 +84,7 @@ export interface INotification extends Document {
     actorId: Types.ObjectId;
     postId?: Types.ObjectId;
     conversationId?: Types.ObjectId;
-    type: 'reaction' | 'comment' | 'share' | 'message';
+    type: 'reaction' | 'comment' | 'share' | 'message' | 'friend_request';
     reactionType?: 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry';
     commentPreview?: string;
     messagePreview?: string;

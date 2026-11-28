@@ -93,6 +93,9 @@ chatController.post(
       conversationId,
       req.body?.text ?? "",
       attachment,
+      typeof req.header("x-client-message-id") === "string"
+        ? req.header("x-client-message-id")!.slice(0, 100)
+        : undefined,
     );
     await publishChatMessage(message);
     return { message: "Message sent", data: message, meta: { statusCode: 201 } };

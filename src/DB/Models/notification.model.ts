@@ -20,7 +20,7 @@ const notificationSchema = new Schema<INotification>({
   conversationId: { type: Schema.Types.ObjectId, ref: "Conversation" },
   type: {
     type: String,
-    enum: ["reaction", "comment", "share", "message"],
+    enum: ["reaction", "comment", "share", "message", "friend_request"],
     required: true,
   },
   reactionType: {
